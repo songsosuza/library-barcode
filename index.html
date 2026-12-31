@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>도서관 회원증</title>
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F3F4F6;
+      --text: #111214;
+      --quiet: #6B7078;
+      --faint: #9AA0A8;
+      --key: #000000;
+      --on-key: #FFFFFF;
+      --danger: #D92D20;
+      --ok: #0F7A4A;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: rgb(255 255 255 / .08);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --danger: #FF6B5E;
+        --ok: #4ADE80;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+    }
+    .wrap {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--quiet);
+      background: var(--fill);
+      padding: 6px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 스캐너 인식을 위해 다크 모드에서도 항상 순백 배경 + 순흑 바코드 유지 */
+    .barcode-stage {
+      background: #FFFFFF;
+      color: #000000;
+      border-radius: 16px;
+      padding: 24px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 120ms ease-out, opacity 120ms ease-out;
+      user-select: none;
+    }
+    .barcode-stage:active {
+      transform: scale(.985);
+    }
+    .barcode-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 150px;
+      shape-rendering: crispEdges;
+    }
+    .code-text {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #000000;
+      text-align: center;
+      line-height: 1.1;
+      padding-left: 0.14em;
+      word-break: break-all;
+    }
+    .tap-hint {
+      font-size: 12px;
+      color: #5F646E;
+      text-align: center;
+      margin: 0;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      min-height: 48px;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 120ms ease-out, opacity 120ms ease-out;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .btn-secondary {
+      background: var(--fill);
+      color: var(--text);
+    }
+    .btn-full {
+      width: 100%;
+    }
+
+    .empty-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .empty-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--quiet);
+      line-height: 1.5;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+    }
+    .input {
+      appearance: none;
+      width: 100%;
+      min-height: 52px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      padding: 12px 16px;
+      font-family: "JetBrains Mono", Pretendard, ui-monospace, monospace;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      outline: none;
+      transition: box-shadow 120ms ease-out;
+    }
+    .input::placeholder {
+      color: var(--faint);
+      font-family: Pretendard, system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    .input:focus {
+      box-shadow: 0 0 0 2px var(--key);
+    }
+    .error-msg {
+      margin: 0;
+      font-size: 13px;
+      color: var(--danger);
+      min-height: 18px;
+    }
+
+    .preview-box {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .preview-box svg {
+      width: 100%;
+      height: auto;
+      max-height: 84px;
+      shape-rendering: crispEdges;
+    }
+    .preview-code {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 14px;
+      font-weight: 600;
+      color: #111214;
+      letter-spacing: 0.12em;
+    }
+
+    .note {
+      margin: 0;
+      padding: 0 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--quiet);
+      text-align: center;
+    }
+    .status-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(28px, env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease-out, transform 180ms ease-out;
+      white-space: nowrap;
+      z-index: 60;
+    }
+    .status-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 전체 화면 스캔 모드: 다크 모드여도 순백 배경 고정 */
+    .scan-overlay {
+      position: fixed;
+      inset: 0;
+      background: #FFFFFF;
+      color: #000000;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+      gap: 24px;
+    }
+    .scan-overlay.open {
+      display: flex;
+    }
+    .scan-svg-wrap {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .scan-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      max-height: 240px;
+      shape-rendering: crispEdges;
+    }
+    .scan-code {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      padding-left: 0.16em;
+      color: #000000;
+      text-align: center;
+      word-break: break-all;
+    }
+    .scan-tip {
+      font-size: 13px;
+      color: #555B66;
+      text-align: center;
+      margin: 0;
+    }
+    .scan-close {
+      appearance: none;
+      border: 0;
+      background: #111214;
+      color: #FFFFFF;
+      min-height: 48px;
+      min-width: 140px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .scan-close:active { transform: scale(.97); }
+
+    /* 바텀 시트 (번호 변경) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgb(0 0 0 / .45);
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.open {
+      display: flex;
+    }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding: 22px 20px max(24px, env(safe-area-inset-bottom));
+      box-shadow: 0 8px 28px rgb(0 0 0 / .14);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sheet-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .btn-ghost {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--quiet);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-danger-text {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 8px;
+      cursor: pointer;
+      align-self: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="head">
+      <h1>도서관 회원증</h1>
+      <span class="badge">개인정보 저장 없음</span>
+    </header>
+
+    <!-- 바코드 표시 화면 -->
+    <section id="viewCard" class="card hidden" aria-label="저장된 회원증 바코드">
+      <div id="barcodeStage" class="barcode-stage" role="button" tabindex="0" aria-label="스캔용 전체 화면으로 크게 보기">
+        <div id="mainBarcodeSvg" style="width:100%;"></div>
+        <div id="mainCodeText" class="code-text"></div>
+        <p class="tap-hint">바코드를 누르면 스캔용 전체 화면으로 커져요</p>
+      </div>
+      <div class="actions">
+        <button id="openScanBtn" type="button" class="btn btn-primary">크게 보기</button>
+        <button id="openEditBtn" type="button" class="btn btn-secondary">번호 바꾸기</button>
+      </div>
+    </section>
+
+    <!-- 처음 열었을 때 (저장된 번호가 없을 때) -->
+    <section id="emptyCard" class="card hidden" aria-label="회원증 번호 등록">
+      <div>
+        <h2 class="empty-title">회원증 번호를 입력해 주세요</h2>
+        <p class="empty-desc">한 번 저장해 두면 다음부터 앱을 열자마자 바코드가 바로 크게 떠요.</p>
+      </div>
+      <form id="initForm" class="field-group" novalidate>
+        <label class="field-label" for="initInput">숫자·영문 회원 기호</label>
+        <input id="initInput" class="input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="예: 1234A">
+        <p id="initError" class="error-msg" role="alert"></p>
+        <div id="initPreviewWrap" class="preview-box hidden">
+          <div id="initPreviewSvg" style="width:100%;"></div>
+          <div id="initPreviewCode" class="preview-code"></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">바코드 저장하기</button>
+      </form>
+    </section>
+
+    <p class="note">입력한 기호만 내 휴대폰 브라우저에 저장되며 이름·전화번호는 받지 않아요. 브라우저 메뉴의 "홈 화면에 추가"를 누르면 앱처럼 쓸 수 있어요.</p>
+  </main>
+
+  <!-- 전체 화면 스캔 모드 -->
+  <div id="scanOverlay" class="scan-overlay" role="dialog" aria-modal="true" aria-label="바코드 스캔 화면">
+    <div class="scan-svg-wrap">
+      <div id="scanBarcodeSvg" style="width:100%;"></div>
+      <div id="scanCodeText" class="scan-code"></div>
+      <p class="scan-tip">화면 밝기를 높이면 스캐너가 더 잘 읽어요</p>
+    </div>
+    <button id="closeScanBtn" type="button" class="scan-close">닫기</button>
+  </div>
+
+  <!-- 번호 바꾸기 바텀 시트 -->
+  <div id="editBackdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-label="바코드 번호 바꾸기">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 class="sheet-title">번호 바꾸기</h2>
+        <button id="closeEditBtn" type="button" class="btn-ghost">닫기</button>
+      </div>
+      <form id="editForm" class="field-group" novalidate>
+        <label class="field-label" for="editInput">새 숫자·영문 기호</label>
+        <input id="editInput" class="input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="예: 1234A">
+        <p id="editError" class="error-msg" role="alert"></p>
+        <div id="editPreviewWrap" class="preview-box hidden">
+          <div id="editPreviewSvg" style="width:100%;"></div>
+          <div id="editPreviewCode" class="preview-code"></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">저장하기</button>
+        <button id="resetBtn" type="button" class="btn-danger-text">저장된 번호 지우기</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="status-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "library_barcode_code";
+
+      // ISO/IEC 15417 Code 128 패턴 테이블 (0..106)
+      // 각 문자열의 짝수 인덱스는 검은 막대(bar), 홀수 인덱스는 흰 공간(space) 폭(모듈 단위)
+      const CODE128_PATTERNS = [
+        "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+        "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+        "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+        "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+        "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+        "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+        "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+        "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+        "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+        "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+        "114131","311141","411131","211412","211214","211232","2331112"
+      ];
+
+      function validateCode(raw) {
+        const value = (raw || "").trim();
+        if (!value) {
+          return { ok: false, value: "", msg: "바코드로 만들 기호를 입력해 주세요." };
+        }
+        if (value.length > 32) {
+          return { ok: false, value, msg: "32자 이내로 입력해 주세요." };
+        }
+        for (let i = 0; i < value.length; i++) {
+          const code = value.charCodeAt(i);
+          if (code < 32 || code > 126) {
+            return { ok: false, value, msg: "영어, 숫자, 기본 기호만 입력할 수 있어요." };
+          }
+        }
+        return { ok: true, value, msg: "" };
+      }
+
+      // Code 128B 인코딩 -> SVG 문자열 반환 (양쪽 quiet zone 12모듈)
+      function renderCode128Svg(text, barHeight) {
+        const quiet = 12;
+        const h = barHeight || 96;
+        const symbols = [104]; // Start Code B
+        let checksum = 104;
+
+        for (let i = 0; i < text.length; i++) {
+          const val = text.charCodeAt(i) - 32;
+          symbols.push(val);
+          checksum += val * (i + 1);
+        }
+        symbols.push(checksum % 103);
+        symbols.push(106); // Stop
+
+        let x = quiet;
+        const rects = [];
+        for (let s = 0; s < symbols.length; s++) {
+          const pat = CODE128_PATTERNS[symbols[s]];
+          for (let j = 0; j < pat.length; j++) {
+            const w = pat.charCodeAt(j) - 48;
+            if (j % 2 === 0) {
+              rects.push(`<rect x="${x}" y="0" width="${w}" height="${h}" fill="#000000"/>`);
+            }
+            x += w;
+          }
+        }
+        const totalWidth = x + quiet;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${h}" role="img" aria-label="바코드 ${text.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}"><rect width="${totalWidth}" height="${h}" fill="#FFFFFF"/>${rects.join("")}</svg>`;
+      }
+
+      const viewCard = document.getElementById("viewCard");
+      const emptyCard = document.getElementById("emptyCard");
+      const mainBarcodeSvg = document.getElementById("mainBarcodeSvg");
+      const mainCodeText = document.getElementById("mainCodeText");
+      const barcodeStage = document.getElementById("barcodeStage");
+
+      const scanOverlay = document.getElementById("scanOverlay");
+      const scanBarcodeSvg = document.getElementById("scanBarcodeSvg");
+      const scanCodeText = document.getElementById("scanCodeText");
+      const openScanBtn = document.getElementById("openScanBtn");
+      const closeScanBtn = document.getElementById("closeScanBtn");
+
+      const initForm = document.getElementById("initForm");
+      const initInput = document.getElementById("initInput");
+      const initError = document.getElementById("initError");
+      const initPreviewWrap = document.getElementById("initPreviewWrap");
+      const initPreviewSvg = document.getElementById("initPreviewSvg");
+      const initPreviewCode = document.getElementById("initPreviewCode");
+
+      const editBackdrop = document.getElementById("editBackdrop");
+      const openEditBtn = document.getElementById("openEditBtn");
+      const closeEditBtn = document.getElementById("closeEditBtn");
+      const editForm = document.getElementById("editForm");
+      const editInput = document.getElementById("editInput");
+      const editError = document.getElementById("editError");
+      const editPreviewWrap = document.getElementById("editPreviewWrap");
+      const editPreviewSvg = document.getElementById("editPreviewSvg");
+      const editPreviewCode = document.getElementById("editPreviewCode");
+      const resetBtn = document.getElementById("resetBtn");
+      const toast = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      function getSavedCode() {
+        try {
+          return (localStorage.getItem(STORAGE_KEY) || "").trim();
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function setSavedCode(code) {
+        try {
+          if (code) localStorage.setItem(STORAGE_KEY, code);
+          else localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      }
+
+      function renderPreview(inputEl, errEl, wrapEl, svgEl, codeEl) {
+        const raw = inputEl.value.trim();
+        if (!raw) {
+          errEl.textContent = "";
+          wrapEl.classList.add("hidden");
+          return;
+        }
+        const v = validateCode(raw);
+        if (!v.ok) {
+          errEl.textContent = v.msg;
+          wrapEl.classList.add("hidden");
+          return;
+        }
+        errEl.textContent = "";
+        svgEl.innerHTML = renderCode128Svg(v.value, 64);
+        codeEl.textContent = v.value;
+        wrapEl.classList.remove("hidden");
+      }
+
+      function renderApp() {
+        const code = getSavedCode();
+        const check = validateCode(code);
+        if (check.ok) {
+          mainBarcodeSvg.innerHTML = renderCode128Svg(check.value, 104);
+          mainCodeText.textContent = check.value;
+          scanBarcodeSvg.innerHTML = renderCode128Svg(check.value, 140);
+          scanCodeText.textContent = check.value;
+          viewCard.classList.remove("hidden");
+          emptyCard.classList.add("hidden");
+        } else {
+          viewCard.classList.add("hidden");
+          emptyCard.classList.remove("hidden");
+        }
+      }
+
+      function openScan() {
+        if (!getSavedCode()) return;
+        scanOverlay.classList.add("open");
+      }
+      function closeScan() {
+        scanOverlay.classList.remove("open");
+      }
+
+      function openEdit() {
+        const current = getSavedCode();
+        editInput.value = current;
+        renderPreview(editInput, editError, editPreviewWrap, editPreviewSvg, editPreviewCode);
+        editBackdrop.classList.add("open");
+        setTimeout(() => editInput.focus(), 60);
+      }
+      function closeEdit() {
+        editBackdrop.classList.remove("open");
+      }
+
+      barcodeStage.addEventListener("click", openScan);
+      barcodeStage.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openScan();
+        }
+      });
+      openScanBtn.addEventListener("click", openScan);
+      closeScanBtn.addEventListener("click", closeScan);
+      scanOverlay.addEventListener("click", (e) => {
+        if (e.target === scanOverlay) closeScan();
+      });
+
+      openEditBtn.addEventListener("click", openEdit);
+      closeEditBtn.addEventListener("click", closeEdit);
+      editBackdrop.addEventListener("click", (e) => {
+        if (e.target === editBackdrop) closeEdit();
+      });
+
+      initInput.addEventListener("input", () => {
+        renderPreview(initInput, initError, initPreviewWrap, initPreviewSvg, initPreviewCode);
+      });
+      editInput.addEventListener("input", () => {
+        renderPreview(editInput, editError, editPreviewWrap, editPreviewSvg, editPreviewCode);
+      });
+
+      initForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const v = validateCode(initInput.value);
+        if (!v.ok) {
+          initError.textContent = v.msg;
+          initInput.focus();
+          return;
+        }
+        setSavedCode(v.value);
+        renderApp();
+        showToast("바코드를 저장했어요");
+      });
+
+      editForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const v = validateCode(editInput.value);
+        if (!v.ok) {
+          editError.textContent = v.msg;
+          editInput.focus();
+          return;
+        }
+        setSavedCode(v.value);
+        renderApp();
+        closeEdit();
+        showToast("번호를 바꿨어요");
+      });
+
+      resetBtn.addEventListener("click", () => {
+        setSavedCode("");
+        initInput.value = "";
+        initError.textContent = "";
+        initPreviewWrap.classList.add("hidden");
+        closeEdit();
+        renderApp();
+        showToast("저장된 번호를 지웠어요");
+      });
+
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
